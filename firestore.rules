@@ -1,0 +1,263 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUser(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'currency', 'dailyGoal',
+          'onboardingCompleted', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'currency', 'dailyGoal',
+          'onboardingCompleted', 'skills', 'digitalFocus', 'bioNote',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.uid.size() > 0 && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() <= 100
+        && data.email is string && data.email.size() <= 150
+        && data.currency in ['EUR', 'XOF', 'CAD']
+        && data.dailyGoal is number && data.dailyGoal > 0 && data.dailyGoal <= 100000000
+        && data.onboardingCompleted is bool
+        && (!('skills' in data) || (
+          data.skills is list
+          && data.skills.size() <= 12
+          && (data.skills.size() == 0 || (data.skills[0] is string && data.skills[0].size() <= 80))
+        ))
+        && (!('digitalFocus' in data) || (data.digitalFocus is string && data.digitalFocus.size() <= 160))
+        && (!('bioNote' in data) || (data.bioNote is string && data.bioNote.size() <= 400))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Listing (Vente Express)
+    function isValidListing(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'description', 'suggestedPrice', 'currency',
+          'platform', 'status', 'hasPhoto', 'boostApplied', 'publishedAtMs',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'description', 'suggestedPrice', 'currency',
+          'platform', 'platforms', 'strategySummary', 'status', 'hasPhoto',
+          'boostApplied', 'publishedAtMs', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.description is string && data.description.size() <= 1500
+        && data.suggestedPrice is number && data.suggestedPrice > 0 && data.suggestedPrice <= 100000000
+        && data.currency in ['EUR', 'XOF', 'CAD']
+        && data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 60
+        && (!('platforms' in data) || (
+          data.platforms is list
+          && data.platforms.size() <= 8
+          && (data.platforms.size() == 0 || (data.platforms[0] is string && data.platforms[0].size() <= 60))
+        ))
+        && (!('strategySummary' in data) || (data.strategySummary is string && data.strategySummary.size() <= 2000))
+        && data.status in ['brouillon', 'publiee', 'vendue']
+        && data.hasPhoto is bool
+        && data.boostApplied is bool
+        && data.publishedAtMs is number && data.publishedAtMs >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: MicroMission (Aujourd'hui)
+    function isValidMission(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'category', 'estimatedGain', 'currency',
+          'durationMinutes', 'zeroBudget', 'copyMessage', 'steps',
+          'status', 'dateKey', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'category', 'estimatedGain', 'currency',
+          'durationMinutes', 'zeroBudget', 'copyMessage', 'steps',
+          'status', 'dateKey', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.estimatedGain is number && data.estimatedGain >= 0 && data.estimatedGain <= 100000000
+        && data.currency in ['EUR', 'XOF', 'CAD']
+        && data.durationMinutes is number && data.durationMinutes >= 5 && data.durationMinutes <= 480
+        && data.zeroBudget is bool
+        && data.copyMessage is string && data.copyMessage.size() >= 1 && data.copyMessage.size() <= 1500
+        && data.steps is list
+        && data.steps.size() >= 1 && data.steps.size() <= 6
+        && data.steps[0] is string && data.steps[0].size() <= 300
+        && data.status in ['active', 'completed', 'skipped']
+        && data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: GainEntry (Mes Gains)
+    function isValidGain(data) {
+      return data.keys().hasAll([
+          'ownerId', 'amount', 'currency', 'source', 'note', 'dateKey', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'amount', 'currency', 'source', 'note', 'dateKey', 'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.amount is number && data.amount > 0 && data.amount <= 100000000
+        && data.currency in ['EUR', 'XOF', 'CAD']
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 100
+        && data.note is string && data.note.size() <= 200
+        && data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.createdAt is timestamp;
+    }
+
+    // Collection: /users/{userId}
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'currency', 'dailyGoal', 'onboardingCompleted',
+          'skills', 'digitalFocus', 'bioNote', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Collection: /listings/{listingId}
+    match /listings/{listingId} {
+      allow get: if isValidId(listingId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(listingId)
+        && isVerified()
+        && isValidListing(incoming())
+        && incoming().status in ['brouillon', 'publiee']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(listingId)
+        && isVerified()
+        && isValidListing(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status != 'vendue'
+        && (
+          (
+            incoming().status in ['brouillon', 'publiee']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'suggestedPrice', 'currency', 'platform',
+              'platforms', 'strategySummary', 'status', 'boostApplied',
+              'publishedAtMs', 'updatedAt'
+            ])
+          ) || (
+            incoming().status == 'vendue'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(listingId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // Collection: /missions/{missionId}
+    match /missions/{missionId} {
+      allow get: if isValidId(missionId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(missionId)
+        && isVerified()
+        && isValidMission(incoming())
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(missionId)
+        && isVerified()
+        && isValidMission(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status == 'active'
+        && incoming().status in ['completed', 'skipped']
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'updatedAt'
+        ]);
+      allow delete: if isValidId(missionId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // Collection: /gains/{gainId}
+    match /gains/{gainId} {
+      allow get: if isValidId(gainId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(gainId)
+        && isVerified()
+        && isValidGain(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(gainId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

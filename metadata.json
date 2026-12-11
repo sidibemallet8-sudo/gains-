@@ -1,0 +1,6 @@
+{
+  "name": "Gains Jour",
+  "description": "Assistant quotidien de revenus immédiats : estimez vos objets, lancez des micro-missions et suivez vos gains en EUR, XOF ou CAD.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

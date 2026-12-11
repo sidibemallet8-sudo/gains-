@@ -1,0 +1,274 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil utilisateur, compétences digitales et préférences régionales Gains Jour.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Identifiant Firebase Auth de l'utilisateur",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nom affiché de l'utilisateur",
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Adresse e-mail Google de l'utilisateur (PII isolée propriétaire)",
+          "maxLength": 150
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["EUR", "XOF", "CAD"],
+          "description": "Devise et zone géographique sélectionnée"
+        },
+        "dailyGoal": {
+          "type": "number",
+          "description": "Objectif quotidien de gains dans la devise choisie"
+        },
+        "onboardingCompleted": {
+          "type": "boolean",
+          "description": "Indique si l'onboarding Action Immédiate est terminé"
+        },
+        "skills": {
+          "type": "array",
+          "description": "Compétences et savoir-faire déclarés par l'utilisateur (max 12)"
+        },
+        "digitalFocus": {
+          "type": "string",
+          "description": "Axe de micro-service ou métier visé (ex: Agent commercial B2B)",
+          "maxLength": 160
+        },
+        "bioNote": {
+          "type": "string",
+          "description": "Description libre de ce que l'utilisateur sait et peut faire",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date de création serveur"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date de dernière modification serveur"
+        }
+      },
+      "required": ["uid", "displayName", "email", "currency", "dailyGoal", "onboardingCompleted", "createdAt", "updatedAt"]
+    },
+    "Listing": {
+      "title": "Listing",
+      "description": "Annonce de Vente Express créée par texte ou photo avec plateformes multiples, stratégie optionnelle et boost.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID du propriétaire de l'annonce",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Titre accrocheur de l'annonce",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "description": "Description prête à publier",
+          "maxLength": 1500
+        },
+        "suggestedPrice": {
+          "type": "number",
+          "description": "Prix conseillé dans la devise du propriétaire"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["EUR", "XOF", "CAD"],
+          "description": "Devise de l'annonce"
+        },
+        "platform": {
+          "type": "string",
+          "description": "Plateforme locale principale",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "platforms": {
+          "type": "array",
+          "description": "Liste des plateformes ciblées (max 8)"
+        },
+        "strategySummary": {
+          "type": "string",
+          "description": "Stratégie de vente optionnelle sauvegardée",
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["brouillon", "publiee", "vendue"],
+          "description": "Statut de l'annonce"
+        },
+        "hasPhoto": {
+          "type": "boolean",
+          "description": "Indique si l'annonce a été analysée depuis une photo"
+        },
+        "boostApplied": {
+          "type": "boolean",
+          "description": "Indique si un boost a été appliqué"
+        },
+        "publishedAtMs": {
+          "type": "number",
+          "description": "Horodatage en millisecondes de la mise en ligne (0 si brouillon)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date de création serveur"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Date de mise à jour serveur"
+        }
+      },
+      "required": ["ownerId", "title", "description", "suggestedPrice", "currency", "platform", "status", "hasPhoto", "boostApplied", "publishedAtMs", "createdAt", "updatedAt"]
+    },
+    "MicroMission": {
+      "title": "MicroMission",
+      "description": "Micro-mission générée par l'IA dans l'onglet Aujourd'hui.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID du propriétaire de la mission",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Titre de la micro-mission",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "description": "Catégorie de mission",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "estimatedGain": {
+          "type": "number",
+          "description": "Gain estimé"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["EUR", "XOF", "CAD"],
+          "description": "Devise de la mission"
+        },
+        "durationMinutes": {
+          "type": "number",
+          "description": "Durée estimée en minutes"
+        },
+        "zeroBudget": {
+          "type": "boolean",
+          "description": "Mission strictement sans frais ni avance"
+        },
+        "copyMessage": {
+          "type": "string",
+          "description": "Message prêt à copier pour démarcher ou proposer le service",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "steps": {
+          "type": "array",
+          "description": "Étapes concrètes d'exécution (max 6)"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed", "skipped"],
+          "description": "Statut de la micro-mission"
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Jour YYYY-MM-DD",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "category", "estimatedGain", "currency", "durationMinutes", "zeroBudget", "copyMessage", "steps", "status", "dateKey", "createdAt", "updatedAt"]
+    },
+    "GainEntry": {
+      "title": "GainEntry",
+      "description": "Entrée de gain enregistré par l'utilisateur pour le suivi quotidien et sur 7 jours.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID du propriétaire",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "amount": {
+          "type": "number",
+          "description": "Montant gagné"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["EUR", "XOF", "CAD"],
+          "description": "Devise du gain"
+        },
+        "source": {
+          "type": "string",
+          "description": "Source du gain (Vente Express, Micro-mission, Gain rapide)",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "note": {
+          "type": "string",
+          "description": "Libellé court",
+          "maxLength": 200
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Jour YYYY-MM-DD",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "amount", "currency", "source", "note", "dateKey", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil privé, compétences, devise/zone et objectif quotidien de l'utilisateur"
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/Listing" },
+      "description": "Annonces Vente Express de chaque utilisateur"
+    },
+    "/missions/{missionId}": {
+      "schema": { "$ref": "#/entities/MicroMission" },
+      "description": "Micro-missions du jour de chaque utilisateur"
+    },
+    "/gains/{gainId}": {
+      "schema": { "$ref": "#/entities/GainEntry" },
+      "description": "Journal des gains encaissés par chaque utilisateur"
+    }
+  }
+}
